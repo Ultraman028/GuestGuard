@@ -50,6 +50,9 @@ export interface IStorage {
   getUnreadNotificationCount(userId: string, userType: string): Promise<number>;
   markNotificationAsRead(id: string): Promise<void>;
   markAllNotificationsAsRead(userId: string, userType: string): Promise<void>;
+
+  // Database management
+  clearAllData(): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -115,6 +118,14 @@ export class DatabaseStorage implements IStorage {
     );
     
     await db.delete(guests).where(lt(guests.createdAt, twoMonthsAgo));
+  }
+
+  async clearAllData(): Promise<void> {
+    // Delete in order to respect foreign key constraints
+    await db.delete(notifications);
+    await db.delete(visitRequests);
+    await db.delete(guests);
+    await db.delete(homeowners);
   }
 
   async createVisitRequest(insertRequest: InsertVisitRequest): Promise<VisitRequest> {

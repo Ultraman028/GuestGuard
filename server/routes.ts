@@ -274,6 +274,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Clear all database data
+  app.post("/api/clear-database", async (req, res) => {
+    try {
+      await storage.clearAllData();
+      res.json({ message: "Database cleared successfully" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to clear database" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
