@@ -24,12 +24,12 @@ export default function SecurityDashboard({ user, onLogout }: SecurityDashboardP
 
   const { data: notificationCount = { count: 0 } } = useQuery<{ count: number }>({
     queryKey: ["/api/notifications/security/security/count"],
-    refetchInterval: 10000, // Check every 10 seconds
+    refetchInterval: 2000, // Check every 2 seconds
   });
 
   const { data: notifications = [] } = useQuery<NotificationWithRelations[]>({
     queryKey: ["/api/notifications/security/security"],
-    refetchInterval: 30000, // Refresh every 30 seconds
+    refetchInterval: 5000, // Refresh every 5 seconds
   });
 
   const tabs = [

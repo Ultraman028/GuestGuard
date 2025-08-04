@@ -18,7 +18,7 @@ export default function GuestHistory() {
 
   const { data: visitHistory = [], isLoading } = useQuery<VisitRequestWithRelations[]>({
     queryKey: ["/api/visit-requests/history"],
-    refetchInterval: 30000, // Refresh every 30 seconds
+    refetchInterval: 5000, // Refresh every 5 seconds for real-time updates
   });
 
   const checkinMutation = useMutation({
@@ -252,7 +252,7 @@ export default function GuestHistory() {
                       Check In Guest
                     </Button>
                   )}
-                  
+
                   {canCheckout(request) && (
                     <Button
                       onClick={() => checkoutMutation.mutate(request.id)}

@@ -9,7 +9,7 @@ import { formatDistanceToNow } from "date-fns";
 export default function PendingRequests() {
   const { data: pendingRequests = [], isLoading } = useQuery<VisitRequestWithRelations[]>({
     queryKey: ["/api/visit-requests/pending"],
-    refetchInterval: 15000, // Refresh every 15 seconds
+    refetchInterval: 2000, // Refresh every 2 seconds for real-time updates
   });
 
   if (isLoading) {
