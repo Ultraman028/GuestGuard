@@ -28,6 +28,10 @@ function App() {
     }
   };
 
+  const handleBackToLanding = () => {
+    setAppState({ type: 'landing' });
+  };
+
   const handleSecurityLogin = (user: { username: string; role: 'security' }) => {
     setAppState({ type: 'security-dashboard', user });
   };
@@ -45,9 +49,9 @@ function App() {
       case 'landing':
         return <Landing onSelectUserType={handleUserTypeSelection} />;
       case 'security-login':
-        return <SecurityLogin onLogin={handleSecurityLogin} />;
+        return <SecurityLogin onLogin={handleSecurityLogin} onBack={handleBackToLanding} />;
       case 'homeowner-login':
-        return <HomeownerLogin onLogin={handleHomeownerLogin} />;
+        return <HomeownerLogin onLogin={handleHomeownerLogin} onBack={handleBackToLanding} />;
       case 'security-dashboard':
         return <SecurityDashboard user={appState.user} onLogout={handleLogout} />;
       case 'homeowner-dashboard':
