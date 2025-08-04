@@ -4,14 +4,17 @@
 
 This is a comprehensive visitor management system built for residential buildings or communities. The application features separate interfaces for security personnel and homeowners with real-time notifications and approval workflows. Security officers can register guests with photo capture, while homeowners receive instant notifications to approve or reject visitor requests. The system includes automated guest data cleanup and complete visit tracking capabilities.
 
-## Recent Changes (January 4, 2025)
+## Recent Changes (August 4, 2025)
 
-✓ **Separated User Interfaces**: Created distinct applications for security staff and homeowners
-✓ **Authentication System**: Implemented login system with role-based access control  
-✓ **Real-time Notifications**: Added notification system with unread count badges
-✓ **Enhanced Security Flow**: Guest registration now sends instant notifications to homeowners
-✓ **Improved User Experience**: Landing page allows users to choose their role (security/homeowner)
-✓ **Database Enhancements**: Added notifications table with proper relationships
+✓ **Database Reset & Account Creation**: Completely reset database tables for fresh account creation
+✓ **Persistent Login Sessions**: Implemented localStorage-based session persistence to keep users logged in until logout
+✓ **Dark/Light Theme Toggle**: Added theme switcher with persistent preferences across sessions
+✓ **Real-time Request System**: Enhanced guest registration to send instant notifications to homeowners
+✓ **Enhanced Camera Integration**: Improved photo capture functionality with proper error handling and user feedback
+✓ **Real-time Notifications**: Implemented comprehensive notification system with instant updates every 5 seconds
+✓ **Account Synchronization**: Ensured new accounts sync properly between security and homeowner interfaces
+✓ **Mobile Responsiveness**: Added mobile-first CSS with touch-friendly buttons and responsive layouts
+✓ **Enhanced Organization**: Improved website structure with better navigation and user experience
 
 ## User Preferences
 
@@ -58,11 +61,13 @@ Preferred communication style: Simple, everyday language.
 - **Cleanup**: Automated old guest record cleanup via cron jobs
 
 ### Real-time Features
-- **Auto-refresh**: Automatic data refetching (security: 30s, homeowners: 15s for requests, 5s for notifications)
-- **Status Updates**: Real-time status updates for visit request approvals/rejections with instant notifications
-- **Notification System**: Real-time notification panel with unread count badges and notification history
-- **Toast Notifications**: User feedback via toast notifications for all actions
-- **Cross-app Communication**: Notifications sent between security and homeowner interfaces
+- **Ultra-fast Updates**: Automatic data refetching (security: 5s for requests, homeowners: 5s for notifications)
+- **Instant Status Updates**: Real-time status updates for visit request approvals/rejections with immediate notifications
+- **Comprehensive Notification System**: Full notification panel with unread badges, detailed request views, and notification history
+- **Toast Notifications**: User feedback via toast notifications for all actions with success/error states
+- **Cross-app Communication**: Instant notifications sent between security and homeowner interfaces
+- **Session Persistence**: User sessions persist across page refreshes until explicit logout
+- **Theme Persistence**: Dark/light theme preferences saved across sessions
 
 ### Scheduled Tasks
 - **Guest Cleanup**: Daily automated cleanup of old guest records at 2 AM

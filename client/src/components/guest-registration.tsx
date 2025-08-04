@@ -35,11 +35,10 @@ export default function GuestRegistration() {
 
   const registerGuestMutation = useMutation({
     mutationFn: async () => {
+      // First create the guest with photo
       const formDataObj = new FormData();
       formDataObj.append("name", formData.name);
       formDataObj.append("phone", formData.phone);
-      formDataObj.append("purpose", formData.purpose);
-      formDataObj.append("homeownerId", formData.homeownerId);
       
       if (photoFile) {
         formDataObj.append("photo", photoFile);
@@ -54,12 +53,25 @@ export default function GuestRegistration() {
         throw new Error("Failed to register guest");
       }
 
-      return response.json();
+      const guest = await response.json();
+
+      // Now create the visit request
+      const visitResponse = await apiRequest("POST", "/api/visit-requests", {
+        guestId: guest.id,
+        homeownerId: formData.homeownerId,
+        purpose: formData.purpose,
+      });
+
+      if (!visitResponse.ok) {
+        throw new Error("Failed to create visit request");
+      }
+
+      return visitResponse.json();
     },
     onSuccess: () => {
       toast({
-        title: "Guest Registered",
-        description: "Guest has been registered and homeowner has been notified.",
+        title: "Guest Registered Successfully",
+        description: "Visit request sent to homeowner for approval. They will receive an instant notification.",
       });
       
       // Reset form
@@ -67,9 +79,11 @@ export default function GuestRegistration() {
       setPhotoFile(null);
       setPhotoPreview(null);
       
-      // Invalidate queries to refresh data
+      // Invalidate queries to refresh data immediately
       queryClient.invalidateQueries({ queryKey: ["/api/visit-requests"] });
       queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/visit-requests/pending"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/visit-requests/history"] });
     },
     onError: () => {
       toast({

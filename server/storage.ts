@@ -34,9 +34,11 @@ export interface IStorage {
   // Visit request methods
   createVisitRequest(request: InsertVisitRequest): Promise<VisitRequest>;
   getVisitRequest(id: string): Promise<VisitRequestWithRelations | undefined>;
+  getAllVisitRequests(): Promise<VisitRequestWithRelations[]>;
   updateVisitRequestStatus(id: string, status: string, rejectionReason?: string): Promise<VisitRequest>;
   getPendingRequests(): Promise<VisitRequestWithRelations[]>;
   getRequestsByHomeowner(homeownerId: string): Promise<VisitRequestWithRelations[]>;
+  getVisitRequestsByHomeowner(homeownerId: string): Promise<VisitRequestWithRelations[]>;
   getVisitHistory(): Promise<VisitRequestWithRelations[]>;
   updateCheckinTime(id: string): Promise<VisitRequest>;
   updateCheckoutTime(id: string): Promise<VisitRequest>;
@@ -44,6 +46,7 @@ export interface IStorage {
   // Notification methods
   createNotification(notification: InsertNotification): Promise<Notification>;
   getNotificationsByUser(userId: string, userType: string): Promise<NotificationWithRelations[]>;
+  getNotificationsByUserId(userId: string): Promise<NotificationWithRelations[]>;
   getUnreadNotificationCount(userId: string, userType: string): Promise<number>;
   markNotificationAsRead(id: string): Promise<void>;
   markAllNotificationsAsRead(userId: string, userType: string): Promise<void>;
@@ -170,6 +173,37 @@ export class DatabaseStorage implements IStorage {
     }));
   }
 
+  async getAllVisitRequests(): Promise<VisitRequestWithRelations[]> {
+    const requests = await db
+      .select()
+      .from(visitRequests)
+      .leftJoin(guests, eq(visitRequests.guestId, guests.id))
+      .leftJoin(homeowners, eq(visitRequests.homeownerId, homeowners.id))
+      .orderBy(desc(visitRequests.requestedAt));
+
+    return requests.map(request => ({
+      ...request.visit_requests,
+      guest: request.guests!,
+      homeowner: request.homeowners!,
+    }));
+  }
+
+  async getVisitRequestsByHomeowner(homeownerId: string): Promise<VisitRequestWithRelations[]> {
+    const requests = await db
+      .select()
+      .from(visitRequests)
+      .leftJoin(guests, eq(visitRequests.guestId, guests.id))
+      .leftJoin(homeowners, eq(visitRequests.homeownerId, homeowners.id))
+      .where(eq(visitRequests.homeownerId, homeownerId))
+      .orderBy(desc(visitRequests.requestedAt));
+
+    return requests.map(request => ({
+      ...request.visit_requests,
+      guest: request.guests!,
+      homeowner: request.homeowners!,
+    }));
+  }
+
   async getRequestsByHomeowner(homeownerId: string): Promise<VisitRequestWithRelations[]> {
     const requests = await db
       .select()
@@ -226,6 +260,26 @@ export class DatabaseStorage implements IStorage {
       .values(insertNotification)
       .returning();
     return notification;
+  }
+
+  async getNotificationsByUserId(userId: string): Promise<NotificationWithRelations[]> {
+    const results = await db
+      .select()
+      .from(notifications)
+      .leftJoin(visitRequests, eq(notifications.visitRequestId, visitRequests.id))
+      .leftJoin(guests, eq(visitRequests.guestId, guests.id))
+      .leftJoin(homeowners, eq(visitRequests.homeownerId, homeowners.id))
+      .where(eq(notifications.userId, userId))
+      .orderBy(desc(notifications.createdAt));
+
+    return results.map(result => ({
+      ...result.notifications,
+      visitRequest: result.visit_requests ? {
+        ...result.visit_requests,
+        guest: result.guests!,
+        homeowner: result.homeowners!,
+      } : undefined,
+    }));
   }
 
   async getNotificationsByUser(userId: string, userType: string): Promise<NotificationWithRelations[]> {
