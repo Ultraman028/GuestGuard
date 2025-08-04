@@ -2,7 +2,7 @@ import type { Express } from "express";
 import express from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertGuestSchema, insertVisitRequestSchema, insertHomeownerSchema } from "@shared/schema";
+import { insertGuestSchema, insertVisitRequestSchema, insertHomeownerSchema, insertNotificationSchema } from "@shared/schema";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
@@ -40,6 +40,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log("Guest cleanup completed successfully");
     } catch (error) {
       console.error("Guest cleanup failed:", error);
+    }
+  });
+
+  // Authentication routes
+  app.post("/api/auth/homeowner/login", async (req, res) => {
+    try {
+      const { username, password } = req.body;
+      const homeowner = await storage.authenticateHomeowner(username, password);
+      
+      if (!homeowner) {
+        return res.status(401).json({ message: "Invalid credentials" });
+      }
+      
+      // Remove password from response
+      const { password: _, ...homeownerData } = homeowner;
+      res.json(homeownerData);
+    } catch (error) {
+      res.status(500).json({ message: "Authentication failed" });
     }
   });
 
@@ -89,6 +107,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const parsed = insertVisitRequestSchema.parse(req.body);
       const request = await storage.createVisitRequest(parsed);
+      
+      // Create notification for homeowner
+      await storage.createNotification({
+        userId: parsed.homeownerId,
+        userType: "homeowner",
+        visitRequestId: request.id,
+        title: "New Guest Request",
+        message: `You have a new guest visit request. Please review and approve or reject.`,
+        type: "request",
+      });
+
       res.json(request);
     } catch (error) {
       res.status(400).json({ message: "Invalid visit request data" });
@@ -133,6 +162,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const request = await storage.updateVisitRequestStatus(id, status, rejectionReason);
+      
+      // Create notification for security
+      const notificationMessage = status === "approved" 
+        ? `Guest request approved. You may allow the visitor to enter.`
+        : `Guest request rejected${rejectionReason ? `: ${rejectionReason}` : '. Please inform the visitor.'}`;
+
+      await storage.createNotification({
+        userId: "security",
+        userType: "security",
+        visitRequestId: id,
+        title: status === "approved" ? "Request Approved" : "Request Rejected",
+        message: notificationMessage,
+        type: status,
+      });
+
       res.json(request);
     } catch (error) {
       res.status(500).json({ message: "Failed to update request status" });
@@ -156,6 +200,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(request);
     } catch (error) {
       res.status(500).json({ message: "Failed to update checkout time" });
+    }
+  });
+
+  // Notification routes
+  app.get("/api/notifications/:userId/:userType", async (req, res) => {
+    try {
+      const { userId, userType } = req.params;
+      const notifications = await storage.getNotificationsByUser(userId, userType);
+      res.json(notifications);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch notifications" });
+    }
+  });
+
+  app.get("/api/notifications/:userId/:userType/count", async (req, res) => {
+    try {
+      const { userId, userType } = req.params;
+      const count = await storage.getUnreadNotificationCount(userId, userType);
+      res.json({ count });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch notification count" });
+    }
+  });
+
+  app.patch("/api/notifications/:id/read", async (req, res) => {
+    try {
+      const { id } = req.params;
+      await storage.markNotificationAsRead(id);
+      res.json({ message: "Notification marked as read" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to mark notification as read" });
+    }
+  });
+
+  app.patch("/api/notifications/:userId/:userType/read-all", async (req, res) => {
+    try {
+      const { userId, userType } = req.params;
+      await storage.markAllNotificationsAsRead(userId, userType);
+      res.json({ message: "All notifications marked as read" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to mark notifications as read" });
     }
   });
 

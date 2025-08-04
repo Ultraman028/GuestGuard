@@ -36,6 +36,18 @@ export const visitRequests = pgTable("visit_requests", {
   securityOfficer: text("security_officer"),
 });
 
+export const notifications = pgTable("notifications", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(), // homeowner ID or 'security'
+  userType: text("user_type").notNull(), // 'homeowner' or 'security'
+  visitRequestId: varchar("visit_request_id").references(() => visitRequests.id),
+  title: text("title").notNull(),
+  message: text("message").notNull(),
+  type: text("type").notNull(), // 'request', 'approval', 'rejection'
+  isRead: boolean("is_read").notNull().default(false),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const homeownersRelations = relations(homeowners, ({ many }) => ({
   visitRequests: many(visitRequests),
 }));
@@ -44,7 +56,7 @@ export const guestsRelations = relations(guests, ({ many }) => ({
   visitRequests: many(visitRequests),
 }));
 
-export const visitRequestsRelations = relations(visitRequests, ({ one }) => ({
+export const visitRequestsRelations = relations(visitRequests, ({ one, many }) => ({
   guest: one(guests, {
     fields: [visitRequests.guestId],
     references: [guests.id],
@@ -52,6 +64,14 @@ export const visitRequestsRelations = relations(visitRequests, ({ one }) => ({
   homeowner: one(homeowners, {
     fields: [visitRequests.homeownerId],
     references: [homeowners.id],
+  }),
+  notifications: many(notifications),
+}));
+
+export const notificationsRelations = relations(notifications, ({ one }) => ({
+  visitRequest: one(visitRequests, {
+    fields: [notifications.visitRequestId],
+    references: [visitRequests.id],
   }),
 }));
 
@@ -73,15 +93,26 @@ export const insertVisitRequestSchema = createInsertSchema(visitRequests).omit({
   checkoutAt: true,
 });
 
+export const insertNotificationSchema = createInsertSchema(notifications).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type InsertHomeowner = z.infer<typeof insertHomeownerSchema>;
 export type InsertGuest = z.infer<typeof insertGuestSchema>;
 export type InsertVisitRequest = z.infer<typeof insertVisitRequestSchema>;
+export type InsertNotification = z.infer<typeof insertNotificationSchema>;
 
 export type Homeowner = typeof homeowners.$inferSelect;
 export type Guest = typeof guests.$inferSelect;
 export type VisitRequest = typeof visitRequests.$inferSelect;
+export type Notification = typeof notifications.$inferSelect;
 
 export type VisitRequestWithRelations = VisitRequest & {
   guest: Guest;
   homeowner: Homeowner;
+};
+
+export type NotificationWithRelations = Notification & {
+  visitRequest?: VisitRequestWithRelations;
 };

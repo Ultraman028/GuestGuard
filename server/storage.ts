@@ -2,16 +2,21 @@ import {
   homeowners, 
   guests, 
   visitRequests,
+  notifications,
   type Homeowner, 
   type Guest,
   type VisitRequest,
+  type Notification,
   type VisitRequestWithRelations,
+  type NotificationWithRelations,
   type InsertHomeowner,
   type InsertGuest,
-  type InsertVisitRequest
+  type InsertVisitRequest,
+  type InsertNotification
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, lt, sql } from "drizzle-orm";
+import bcrypt from "bcrypt";
 
 export interface IStorage {
   // Homeowner methods
@@ -19,6 +24,7 @@ export interface IStorage {
   getHomeownerByUsername(username: string): Promise<Homeowner | undefined>;
   createHomeowner(homeowner: InsertHomeowner): Promise<Homeowner>;
   getAllHomeowners(): Promise<Homeowner[]>;
+  authenticateHomeowner(username: string, password: string): Promise<Homeowner | null>;
 
   // Guest methods
   getGuest(id: string): Promise<Guest | undefined>;
@@ -34,6 +40,13 @@ export interface IStorage {
   getVisitHistory(): Promise<VisitRequestWithRelations[]>;
   updateCheckinTime(id: string): Promise<VisitRequest>;
   updateCheckoutTime(id: string): Promise<VisitRequest>;
+
+  // Notification methods
+  createNotification(notification: InsertNotification): Promise<Notification>;
+  getNotificationsByUser(userId: string, userType: string): Promise<NotificationWithRelations[]>;
+  getUnreadNotificationCount(userId: string, userType: string): Promise<number>;
+  markNotificationAsRead(id: string): Promise<void>;
+  markAllNotificationsAsRead(userId: string, userType: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -57,6 +70,21 @@ export class DatabaseStorage implements IStorage {
 
   async getAllHomeowners(): Promise<Homeowner[]> {
     return await db.select().from(homeowners);
+  }
+
+  async authenticateHomeowner(username: string, password: string): Promise<Homeowner | null> {
+    const [homeowner] = await db.select().from(homeowners).where(eq(homeowners.username, username));
+    
+    if (!homeowner) {
+      return null;
+    }
+
+    const isValidPassword = await bcrypt.compare(password, homeowner.password);
+    if (!isValidPassword) {
+      return null;
+    }
+
+    return homeowner;
   }
 
   async getGuest(id: string): Promise<Guest | undefined> {
@@ -189,6 +217,68 @@ export class DatabaseStorage implements IStorage {
       .where(eq(visitRequests.id, id))
       .returning();
     return request;
+  }
+
+  // Notification methods
+  async createNotification(insertNotification: InsertNotification): Promise<Notification> {
+    const [notification] = await db
+      .insert(notifications)
+      .values(insertNotification)
+      .returning();
+    return notification;
+  }
+
+  async getNotificationsByUser(userId: string, userType: string): Promise<NotificationWithRelations[]> {
+    const results = await db
+      .select()
+      .from(notifications)
+      .leftJoin(visitRequests, eq(notifications.visitRequestId, visitRequests.id))
+      .leftJoin(guests, eq(visitRequests.guestId, guests.id))
+      .leftJoin(homeowners, eq(visitRequests.homeownerId, homeowners.id))
+      .where(and(
+        eq(notifications.userId, userId),
+        eq(notifications.userType, userType)
+      ))
+      .orderBy(desc(notifications.createdAt));
+
+    return results.map(result => ({
+      ...result.notifications,
+      visitRequest: result.visit_requests ? {
+        ...result.visit_requests,
+        guest: result.guests!,
+        homeowner: result.homeowners!,
+      } : undefined,
+    }));
+  }
+
+  async getUnreadNotificationCount(userId: string, userType: string): Promise<number> {
+    const result = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(notifications)
+      .where(and(
+        eq(notifications.userId, userId),
+        eq(notifications.userType, userType),
+        eq(notifications.isRead, false)
+      ));
+    
+    return result[0]?.count || 0;
+  }
+
+  async markNotificationAsRead(id: string): Promise<void> {
+    await db
+      .update(notifications)
+      .set({ isRead: true })
+      .where(eq(notifications.id, id));
+  }
+
+  async markAllNotificationsAsRead(userId: string, userType: string): Promise<void> {
+    await db
+      .update(notifications)
+      .set({ isRead: true })
+      .where(and(
+        eq(notifications.userId, userId),
+        eq(notifications.userType, userType)
+      ));
   }
 }
 

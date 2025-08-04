@@ -2,7 +2,16 @@
 
 ## Overview
 
-This is a comprehensive visitor management system built for residential buildings or communities. The application allows security personnel to register guests, manage visit requests, and track visitor history. Homeowners can approve or reject visit requests through a dedicated dashboard interface. The system features photo capture capabilities, real-time status updates, and automated guest cleanup functionality.
+This is a comprehensive visitor management system built for residential buildings or communities. The application features separate interfaces for security personnel and homeowners with real-time notifications and approval workflows. Security officers can register guests with photo capture, while homeowners receive instant notifications to approve or reject visitor requests. The system includes automated guest data cleanup and complete visit tracking capabilities.
+
+## Recent Changes (January 4, 2025)
+
+✓ **Separated User Interfaces**: Created distinct applications for security staff and homeowners
+✓ **Authentication System**: Implemented login system with role-based access control  
+✓ **Real-time Notifications**: Added notification system with unread count badges
+✓ **Enhanced Security Flow**: Guest registration now sends instant notifications to homeowners
+✓ **Improved User Experience**: Landing page allows users to choose their role (security/homeowner)
+✓ **Database Enhancements**: Added notifications table with proper relationships
 
 ## User Preferences
 
@@ -14,9 +23,10 @@ Preferred communication style: Simple, everyday language.
 - **Framework**: React with TypeScript using Vite as the build tool
 - **UI Library**: Shadcn/ui components built on Radix UI primitives
 - **Styling**: Tailwind CSS with custom CSS variables for theming
-- **State Management**: TanStack Query (React Query) for server state management
-- **Routing**: Wouter for lightweight client-side routing
+- **State Management**: TanStack Query (React Query) for server state management + React useState for app routing
+- **Routing**: Custom state-based routing system with separate user flows
 - **Form Handling**: React Hook Form with Zod validation schemas
+- **User Interfaces**: Separate dashboards for security staff and homeowners with role-based access
 
 ### Backend Architecture
 - **Framework**: Express.js with TypeScript
@@ -29,15 +39,17 @@ Preferred communication style: Simple, everyday language.
 ### Database Layer
 - **ORM**: Drizzle ORM with TypeScript schema definitions
 - **Database**: PostgreSQL via Neon serverless connection
-- **Schema**: Three main entities - homeowners, guests, and visit requests with proper relationships
+- **Schema**: Four main entities - homeowners, guests, visit requests, and notifications with proper relationships
 - **Migrations**: Database migrations managed through Drizzle Kit
 - **Connection Pooling**: Connection pooling via Neon's serverless driver
+- **Notifications**: Real-time notification system with read/unread status tracking
 
 ### Authentication & Security
-- **Password Hashing**: Bcrypt for secure password storage
+- **Password Hashing**: Bcrypt for secure password storage with authentication endpoints
+- **Role-based Access**: Separate login flows for security staff and homeowners
 - **File Security**: Image-only upload validation with MIME type checking
 - **Input Validation**: Zod schemas for runtime type checking
-- **Session Management**: Express session handling with PostgreSQL session store
+- **Demo Credentials**: Security (security/security123), Homeowners (jsmith, mjohnson, rgarcia/password123)
 
 ### File Management
 - **Photo Storage**: Local file system storage in uploads directory
@@ -46,9 +58,11 @@ Preferred communication style: Simple, everyday language.
 - **Cleanup**: Automated old guest record cleanup via cron jobs
 
 ### Real-time Features
-- **Auto-refresh**: Automatic data refetching every 30 seconds for pending requests
-- **Status Updates**: Real-time status updates for visit request approvals/rejections
+- **Auto-refresh**: Automatic data refetching (security: 30s, homeowners: 15s for requests, 5s for notifications)
+- **Status Updates**: Real-time status updates for visit request approvals/rejections with instant notifications
+- **Notification System**: Real-time notification panel with unread count badges and notification history
 - **Toast Notifications**: User feedback via toast notifications for all actions
+- **Cross-app Communication**: Notifications sent between security and homeowner interfaces
 
 ### Scheduled Tasks
 - **Guest Cleanup**: Daily automated cleanup of old guest records at 2 AM
