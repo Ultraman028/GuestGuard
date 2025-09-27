@@ -101,15 +101,15 @@ archive.append(setupInstructions, { name: 'LOCAL_SETUP.md' });
 // Create a local environment template
 const envTemplate = `# Copy this file to .env and fill in your values
 
-# Database Configuration
-DATABASE_URL=postgresql://username:password@localhost:5432/your_database
+# MongoDB Database Configuration
+MONGODB_URI=mongodb://localhost:27017/securegate
+
+# Alternative: You can also use DATABASE_URL
+# DATABASE_URL=mongodb://localhost:27017/securegate
 
 # Server Configuration
 PORT=5000
 NODE_ENV=development
-
-# MongoDB (if using MongoDB instead)
-MONGODB_URI=mongodb://localhost:27017/your_database
 
 # Add any other environment variables your app needs
 SESSION_SECRET=your_random_session_secret_here
